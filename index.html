@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Convertidor XML → Excel (SUNAT/PLAME)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      margin: 0;
+      padding: 20px;
+      color: #333;
+    }
+    .container {
+      max-width: 800px;
+      margin: 40px auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+    header {
+      background: #2c3e50;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+    .content {
+      padding: 30px;
+    }
+    .drop-zone {
+      border: 3px dashed #3498db;
+      border-radius: 8px;
+      padding: 40px;
+      text-align: center;
+      background: #f8f9fa;
+      transition: all 0.3s;
+    }
+    .drop-zone.dragover {
+      background: #e3f2fd;
+      border-color: #2196f3;
+    }
+    button {
+      background: #27ae60;
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      font-size: 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+    button:hover { background: #2ecc71; }
+    .files-list {
+      margin-top: 20px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .file-item {
+      padding: 10px;
+      background: #f1f1f1;
+      margin: 5px 0;
+      border-radius: 4px;
+    }
+    .download-btn {
+      background: #2980b9;
+      padding: 8px 15px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📄 Convertidor XML a Excel</h1>
+      <p>Especialmente útil para archivos PDT PLAME (R06, etc.)</p>
+    </header>
+    
+    <div class="content">
+      <div id="dropZone" class="drop-zone">
+        <h3>Arrastra tus archivos XML aquí</h3>
+        <p>o</p>
+        <input type="file" id="fileInput" multiple accept=".xml" style="display:none;">
+        <button onclick="document.getElementById('fileInput').click()">Seleccionar Archivos XML</button>
+      </div>
+
+      <div id="filesList" class="files-list"></div>
+
+      <div style="text-align:center; margin-top:20px;">
+        <button id="convertBtn" onclick="convertFiles()" style="display:none;">🔄 Convertir a Excel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let files = [];
+
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const filesList = document.getElementById('filesList');
+    const convertBtn = document.getElementById('convertBtn');
+
+    // Drag and drop
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('dragover');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      handleFiles(e.target.files);
+    });
+
+    function handleFiles(fileList) {
+      files = Array.from(fileList).filter(file => file.name.toLowerCase().endsWith('.xml'));
+      
+      filesList.innerHTML = '';
+      files.forEach((file, index) => {
+        const div = document.createElement('div');
+        div.className = 'file-item';
+        div.innerHTML = `📄 ${file.name} <small>(${ (file.size/1024).toFixed(1) } KB)</small>`;
+        filesList.appendChild(div);
+      });
+
+      convertBtn.style.display = files.length > 0 ? 'inline-block' : 'none';
+    }
+
+    async function convertFiles() {
+      if (files.length === 0) return;
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const reader = new FileReader();
+
+        reader.onload = function(e) {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { 
+              type: 'array',
+              cellStyles: true,
+              cellDates: true
+            });
+
+            // Generar nombre de salida
+            let outputName = file.name.replace('.xml', '.xlsx');
+            if (outputName === file.name) outputName = file.name + '.xlsx';
+
+            // Descargar
+            XLSX.writeFile(workbook, outputName);
+          } catch (error) {
+            alert(`Error al convertir ${file.name}: ${error.message}`);
+          }
+        };
+
+        reader.readAsArrayBuffer(file);
+      }
+    }
+  </script>
+</body>
+</html>
