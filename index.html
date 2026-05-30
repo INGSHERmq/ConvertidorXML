@@ -3,88 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Convertidor XML → Excel (SUNAT/PLAME)</title>
+  <title>Convertidor XML SUNAT → Excel</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <style>
-    body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: linear-gradient(135deg, #667eea, #764ba2);
-      margin: 0;
-      padding: 20px;
-      color: #333;
-    }
-    .container {
-      max-width: 900px;
-      margin: 40px auto;
-      background: white;
-      border-radius: 12px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-      overflow: hidden;
-    }
-    header {
-      background: #2c3e50;
-      color: white;
-      padding: 20px;
-      text-align: center;
-    }
-    .content {
-      padding: 30px;
-    }
-    .drop-zone {
-      border: 3px dashed #3498db;
-      border-radius: 8px;
-      padding: 40px;
-      text-align: center;
-      background: #f8f9fa;
-      transition: all 0.3s;
-    }
-    .drop-zone.dragover {
-      background: #e3f2fd;
-      border-color: #2196f3;
-    }
-    button {
-      background: #27ae60;
-      color: white;
-      border: none;
-      padding: 12px 30px;
-      font-size: 16px;
-      border-radius: 6px;
-      cursor: pointer;
-      margin: 10px;
-    }
+    body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #667eea, #764ba2); margin:0; padding:20px; }
+    .container { max-width: 1000px; margin: 40px auto; background: white; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); overflow: hidden; }
+    header { background: #2c3e50; color: white; padding: 20px; text-align: center; }
+    .content { padding: 30px; }
+    .drop-zone { border: 3px dashed #3498db; border-radius: 8px; padding: 40px; text-align: center; background: #f8f9fa; }
+    .drop-zone.dragover { background: #e3f2fd; border-color: #2196f3; }
+    button { background: #27ae60; color: white; border: none; padding: 12px 30px; font-size: 16px; border-radius: 6px; cursor: pointer; margin: 10px; }
     button:hover { background: #2ecc71; }
-    .files-list {
-      margin-top: 20px;
-      max-height: 350px;
-      overflow-y: auto;
-    }
-    .file-item {
-      padding: 12px;
-      background: #f1f1f1;
-      margin: 6px 0;
-      border-radius: 6px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .status {
-      font-size: 14px;
-      padding: 4px 10px;
-      border-radius: 4px;
-    }
+    .file-item { padding: 12px; background: #f1f1f1; margin: 6px 0; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; }
+    .status { font-size: 14px; padding: 4px 10px; border-radius: 4px; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>📄 Convertidor XML a Excel</h1>
-      <p>Archivos SUNAT PDT - PLAME (R06, etc.)</p>
+      <h1>📄 Convertidor XML SUNAT a Excel</h1>
+      <p>PLAME (R06) + Guías de Remisión (GRE) + Facturas</p>
     </header>
     
     <div class="content">
       <div id="dropZone" class="drop-zone">
         <h3>Arrastra tus archivos XML aquí</h3>
-        <p>o</p>
         <input type="file" id="fileInput" multiple accept=".xml" style="display:none;">
         <button onclick="document.getElementById('fileInput').click()">Seleccionar Archivos XML</button>
       </div>
@@ -92,9 +35,7 @@
       <div id="filesList" class="files-list"></div>
 
       <div style="text-align:center; margin-top:20px;">
-        <button id="convertBtn" onclick="convertAllFiles()" style="display:none;">
-          🔄 Convertir Todos a Excel
-        </button>
+        <button id="convertBtn" onclick="convertAllFiles()" style="display:none;">🔄 Convertir Todos a Excel</button>
       </div>
     </div>
   </div>
@@ -107,81 +48,103 @@
     const filesList = document.getElementById('filesList');
     const convertBtn = document.getElementById('convertBtn');
 
-    dropZone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropZone.classList.add('dragover');
-    });
-
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
     dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-
-    dropZone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropZone.classList.remove('dragover');
-      handleFiles(e.dataTransfer.files);
-    });
-
-    fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+    dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
+    fileInput.addEventListener('change', e => handleFiles(e.target.files));
 
     function handleFiles(fileList) {
       files = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith('.xml'));
-      
       filesList.innerHTML = '<h3>Archivos cargados:</h3>';
       
-      files.forEach((file, index) => {
+      files.forEach((file, i) => {
         const div = document.createElement('div');
         div.className = 'file-item';
         div.innerHTML = `
-          <span>📄 ${file.name} <small>(${(file.size/1024).toFixed(1)} KB)</small></span>
-          <span class="status" id="status-${index}">Pendiente</span>
+          <span>📄 ${file.name}</span>
+          <span class="status" id="status-${i}">Pendiente</span>
         `;
         filesList.appendChild(div);
       });
 
-      convertBtn.style.display = files.length > 0 ? 'inline-block' : 'none';
+      convertBtn.style.display = files.length ? 'inline-block' : 'none';
     }
 
     async function convertAllFiles() {
-      if (files.length === 0) return;
-
       convertBtn.disabled = true;
       convertBtn.textContent = "Procesando...";
 
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
         const statusEl = document.getElementById(`status-${i}`);
-        
         statusEl.textContent = "Procesando...";
         statusEl.style.background = "#fff3cd";
-        statusEl.style.color = "#856404";
 
         try {
-          const arrayBuffer = await file.arrayBuffer();
-          const workbook = XLSX.read(arrayBuffer, { 
-            type: 'array',
-            cellStyles: true 
-          });
+          const text = await file.text();
+          const isSpreadsheet = text.includes('<ss:Workbook') || text.includes('urn:schemas-microsoft-com:office:spreadsheet');
 
-          const outputName = file.name.replace(/\.xml$/i, '.xlsx');
-          XLSX.writeFile(workbook, outputName);
+          let workbook;
+          let filename = file.name.replace(/\.xml$/i, '.xlsx');
 
+          if (isSpreadsheet) {
+            // Archivo tipo PLAME R06 (Excel XML)
+            const arrayBuffer = await file.arrayBuffer();
+            workbook = XLSX.read(arrayBuffer, { type: 'array' });
+          } else {
+            // Archivo UBL (Guía, Factura, etc.)
+            workbook = parseUBLtoExcel(text, file.name);
+          }
+
+          XLSX.writeFile(workbook, filename);
+          
           statusEl.textContent = "✅ Completado";
           statusEl.style.background = "#d4edda";
           statusEl.style.color = "#155724";
-        } catch (error) {
-          console.error(error);
+
+        } catch (err) {
+          console.error(err);
           statusEl.textContent = "❌ Error";
           statusEl.style.background = "#f8d7da";
-          statusEl.style.color = "#721c24";
-          alert(`Error al convertir ${file.name}\n${error.message}`);
+          alert(`Error en ${file.name}\n${err.message}`);
         }
 
-        // Pequeña pausa para que el navegador procese las descargas
-        await new Promise(r => setTimeout(r, 300));
+        await new Promise(r => setTimeout(r, 400));
       }
 
       convertBtn.disabled = false;
       convertBtn.textContent = "🔄 Convertir Todos a Excel";
-      alert(`✅ Se procesaron ${files.length} archivos correctamente.`);
+    }
+
+    // === Parser para Guías de Remisión y otros UBL ===
+    function parseUBLtoExcel(xmlText, filename) {
+      const parser = new DOMParser();
+      const xml = parser.parseFromString(xmlText, "text/xml");
+
+      const data = [
+        ["Campo", "Valor"],
+        ["Tipo Documento", "Guía de Remisión Electrónica"],
+        ["Serie-Número", xml.querySelector("ID")?.textContent || ""],
+        ["Fecha Emisión", xml.querySelector("IssueDate")?.textContent || ""],
+        ["Hora Emisión", xml.querySelector("IssueTime")?.textContent || ""],
+        ["Transportista", xml.querySelector("DespatchSupplierParty RegistrationName")?.textContent || ""],
+        ["RUC Transportista", xml.querySelector("DespatchSupplierParty ID")?.textContent || ""],
+        ["Destinatario", xml.querySelector("DeliveryCustomerParty RegistrationName")?.textContent || ""],
+        ["Peso Bruto", xml.querySelector("GrossWeightMeasure")?.textContent || ""],
+        ["Placa Principal", xml.querySelector("TransportEquipment ID")?.textContent || ""],
+        ["Conductor", xml.querySelector("DriverPerson FirstName")?.textContent || ""],
+        ["Punto Partida", xml.querySelector("DespatchAddress Line")?.textContent || ""],
+        ["Punto Llegada", xml.querySelector("DeliveryAddress Line")?.textContent || ""],
+      ];
+
+      const ws = XLSX.utils.aoa_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Guía");
+
+      // Ajustar ancho de columnas
+      ws['!cols'] = [{wch: 25}, {wch: 50}];
+
+      return wb;
     }
   </script>
 </body>
