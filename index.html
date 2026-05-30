@@ -14,7 +14,7 @@
       color: #333;
     }
     .container {
-      max-width: 800px;
+      max-width: 900px;
       margin: 40px auto;
       background: white;
       border-radius: 12px;
@@ -50,24 +50,27 @@
       font-size: 16px;
       border-radius: 6px;
       cursor: pointer;
-      margin-top: 20px;
+      margin: 10px;
     }
     button:hover { background: #2ecc71; }
     .files-list {
       margin-top: 20px;
-      max-height: 300px;
+      max-height: 350px;
       overflow-y: auto;
     }
     .file-item {
-      padding: 10px;
+      padding: 12px;
       background: #f1f1f1;
-      margin: 5px 0;
-      border-radius: 4px;
+      margin: 6px 0;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
-    .download-btn {
-      background: #2980b9;
-      padding: 8px 15px;
+    .status {
       font-size: 14px;
+      padding: 4px 10px;
+      border-radius: 4px;
     }
   </style>
 </head>
@@ -75,7 +78,7 @@
   <div class="container">
     <header>
       <h1>📄 Convertidor XML a Excel</h1>
-      <p>Especialmente útil para archivos PDT PLAME (R06, etc.)</p>
+      <p>Archivos SUNAT PDT - PLAME (R06, etc.)</p>
     </header>
     
     <div class="content">
@@ -89,7 +92,9 @@
       <div id="filesList" class="files-list"></div>
 
       <div style="text-align:center; margin-top:20px;">
-        <button id="convertBtn" onclick="convertFiles()" style="display:none;">🔄 Convertir a Excel</button>
+        <button id="convertBtn" onclick="convertAllFiles()" style="display:none;">
+          🔄 Convertir Todos a Excel
+        </button>
       </div>
     </div>
   </div>
@@ -102,15 +107,12 @@
     const filesList = document.getElementById('filesList');
     const convertBtn = document.getElementById('convertBtn');
 
-    // Drag and drop
     dropZone.addEventListener('dragover', (e) => {
       e.preventDefault();
       dropZone.classList.add('dragover');
     });
 
-    dropZone.addEventListener('dragleave', () => {
-      dropZone.classList.remove('dragover');
-    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
 
     dropZone.addEventListener('drop', (e) => {
       e.preventDefault();
@@ -118,53 +120,68 @@
       handleFiles(e.dataTransfer.files);
     });
 
-    fileInput.addEventListener('change', (e) => {
-      handleFiles(e.target.files);
-    });
+    fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
 
     function handleFiles(fileList) {
-      files = Array.from(fileList).filter(file => file.name.toLowerCase().endsWith('.xml'));
+      files = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith('.xml'));
       
-      filesList.innerHTML = '';
+      filesList.innerHTML = '<h3>Archivos cargados:</h3>';
+      
       files.forEach((file, index) => {
         const div = document.createElement('div');
         div.className = 'file-item';
-        div.innerHTML = `📄 ${file.name} <small>(${ (file.size/1024).toFixed(1) } KB)</small>`;
+        div.innerHTML = `
+          <span>📄 ${file.name} <small>(${(file.size/1024).toFixed(1)} KB)</small></span>
+          <span class="status" id="status-${index}">Pendiente</span>
+        `;
         filesList.appendChild(div);
       });
 
       convertBtn.style.display = files.length > 0 ? 'inline-block' : 'none';
     }
 
-    async function convertFiles() {
+    async function convertAllFiles() {
       if (files.length === 0) return;
+
+      convertBtn.disabled = true;
+      convertBtn.textContent = "Procesando...";
 
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        const reader = new FileReader();
+        const statusEl = document.getElementById(`status-${i}`);
+        
+        statusEl.textContent = "Procesando...";
+        statusEl.style.background = "#fff3cd";
+        statusEl.style.color = "#856404";
 
-        reader.onload = function(e) {
-          try {
-            const data = new Uint8Array(e.target.result);
-            const workbook = XLSX.read(data, { 
-              type: 'array',
-              cellStyles: true,
-              cellDates: true
-            });
+        try {
+          const arrayBuffer = await file.arrayBuffer();
+          const workbook = XLSX.read(arrayBuffer, { 
+            type: 'array',
+            cellStyles: true 
+          });
 
-            // Generar nombre de salida
-            let outputName = file.name.replace('.xml', '.xlsx');
-            if (outputName === file.name) outputName = file.name + '.xlsx';
+          const outputName = file.name.replace(/\.xml$/i, '.xlsx');
+          XLSX.writeFile(workbook, outputName);
 
-            // Descargar
-            XLSX.writeFile(workbook, outputName);
-          } catch (error) {
-            alert(`Error al convertir ${file.name}: ${error.message}`);
-          }
-        };
+          statusEl.textContent = "✅ Completado";
+          statusEl.style.background = "#d4edda";
+          statusEl.style.color = "#155724";
+        } catch (error) {
+          console.error(error);
+          statusEl.textContent = "❌ Error";
+          statusEl.style.background = "#f8d7da";
+          statusEl.style.color = "#721c24";
+          alert(`Error al convertir ${file.name}\n${error.message}`);
+        }
 
-        reader.readAsArrayBuffer(file);
+        // Pequeña pausa para que el navegador procese las descargas
+        await new Promise(r => setTimeout(r, 300));
       }
+
+      convertBtn.disabled = false;
+      convertBtn.textContent = "🔄 Convertir Todos a Excel";
+      alert(`✅ Se procesaron ${files.length} archivos correctamente.`);
     }
   </script>
 </body>
